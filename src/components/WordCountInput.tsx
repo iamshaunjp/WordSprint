@@ -1,12 +1,38 @@
 import { useState, type FormEvent } from "react"
 import styles from './WordCountInput.module.css'
 
+interface DailyWordCount {
+  date: string
+  wordcount: number
+}
+
 export default function WordCountInput() {
   const [wordCount, setWordCount] = useState('')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    console.log(Number(wordCount))
+
+    const submittedWordCount = Number(wordCount)
+    const now = new Date()
+    const date = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-')
+    const wordCounts: DailyWordCount[] = JSON.parse(
+      localStorage.getItem('wordCounts') ?? '[]',
+    )
+    const todayEntry = wordCounts.find((entry) => entry.date === date)
+
+    if (todayEntry) {
+      todayEntry.wordcount = submittedWordCount
+    } else {
+      wordCounts.push({ date, wordcount: submittedWordCount })
+    }
+
+    localStorage.setItem('wordCounts', JSON.stringify(wordCounts))
+    window.dispatchEvent(new Event('word-count-updated'))
+    console.log(submittedWordCount)
     setWordCount('')
   }
 
